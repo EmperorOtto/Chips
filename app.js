@@ -34,7 +34,6 @@ let hostOverrideShowdown = false;
 let soundEnabled = localStorage.getItem(STORAGE_KEYS.sound) !== "0";
 let audioCtx = null;
 
-// Трекинг переходов для анимации фишек
 let isFirstSnapshot = true;
 let lastStreet = null;
 let lastPayoutId = null;
@@ -75,6 +74,8 @@ const btnCall = $("btn-call");
 const btnBet = $("btn-bet");
 const btnAllin = $("btn-allin");
 const btnSound = $("btn-sound");
+
+const handsOverlay = $("hands-overlay");
 
 const showdownModal = $("showdown-modal");
 const showdownTitle = $("showdown-title");
@@ -132,7 +133,7 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2200);
 }
 
-// === РАЗБИВКА СУММЫ НА ВИЗУАЛЬНЫЕ ФИШКИ И АНИМАЦИИ ===
+// === ФИШКИ И АНИМАЦИИ ===
 function decomposeChips(amount, maxChips = 6) {
   const denoms = [500, 100, 25, 10, 5];
   const res = [];
@@ -557,7 +558,6 @@ function enterRoom(code) {
       return;
     }
 
-    // Проверяем анимации до перерисовки DOM
     const prevPiles = captureCurrentPilePositions();
     const streetChanged =
       !isFirstSnapshot &&
@@ -597,6 +597,7 @@ function leaveRoomLocal() {
   localStorage.removeItem(STORAGE_KEYS.roomCode);
   menuModal.classList.add("hidden");
   showdownModal.classList.add("hidden");
+  handsOverlay.classList.add("hidden");
   gameScreen.classList.add("hidden");
   authScreen.classList.remove("hidden");
 }
@@ -909,14 +910,12 @@ function renderGame() {
   currentBetDisplay.textContent = room.currentBet || 0;
   myStackDisplay.textContent = me ? me.stack : 0;
 
-  // Сайд-поты
   const pots = calculatePots(room.players);
   sidePotsList.innerHTML =
     pots.length > 1
       ? pots.map((p, i) => `<span class="side-pot-pill">${i === 0 ? "Осн" : "Сайд " + i}: ${p.amount}</span>`).join("")
       : "";
 
-  // Вкинутые на стол фишки игроков в текущем круге
   const activeBets = room.players.filter((p) => (p.bet || 0) > 0);
   tableBets.innerHTML = activeBets
     .map(
@@ -932,7 +931,6 @@ function renderGame() {
     )
     .join("");
 
-  // Игроки сверху
   playersBar.innerHTML = room.players
     .map((p, idx) => {
       const classes = ["player-pill"];
@@ -1156,6 +1154,14 @@ function addStagedChip(value) {
 }
 
 // === СОБЫТИЯ UI ===
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#btn-hands")) {
+    handsOverlay.classList.remove("hidden");
+  } else if (e.target.closest("#btn-close-hands") || e.target.id === "hands-backdrop") {
+    handsOverlay.classList.add("hidden");
+  }
+});
+
 document.querySelectorAll("[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
@@ -1219,16 +1225,6 @@ $("btn-send-donate").addEventListener("click", sendDonation);
 $("btn-undo").addEventListener("click", hostUndo);
 $("btn-force-showdown").addEventListener("click", hostForceShowdown);
 $("btn-leave-room").addEventListener("click", leaveRoomLocal);
-
-const handsDrawer = $("hands-drawer");
-const handsBackdrop = $("hands-backdrop");
-const toggleHandsDrawer = (open) => {
-  handsDrawer.classList.toggle("open", open);
-  handsBackdrop.classList.toggle("hidden", !open);
-};
-$("btn-hands").addEventListener("click", () => toggleHandsDrawer(true));
-$("btn-close-hands").addEventListener("click", () => toggleHandsDrawer(false));
-handsBackdrop.addEventListener("click", () => toggleHandsDrawer(false));
 
 initChipDragging();
 
