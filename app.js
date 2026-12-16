@@ -9,11 +9,9 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-// === ИНИЦИАЛИЗАЦИЯ FIREBASE ===
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-// === ЛОКАЛЬНОЕ СОСТОЯНИЕ ===
 const STORAGE_KEYS = {
   playerId: "poker_player_id",
   roomCode: "poker_room_code",
@@ -36,7 +34,11 @@ let hostOverrideShowdown = false;
 let soundEnabled = localStorage.getItem(STORAGE_KEYS.sound) !== "0";
 let audioCtx = null;
 
-// === DOM ЭЛЕМЕНТЫ ===
+// Трекинг переходов для анимации фишек
+let isFirstSnapshot = true;
+let lastStreet = null;
+let lastPayoutId = null;
+
 const $ = (id) => document.getElementById(id);
 
 const authScreen = $("auth-screen");
@@ -54,14 +56,19 @@ const streetBadge = $("street-badge");
 const playersBar = $("players-bar");
 const tableFelt = $("table-felt");
 const tableBanner = $("table-banner");
+const potBox = $("pot-box");
 const potAmount = $("pot-amount");
+const potChipsVisual = $("pot-chips-visual");
 const sidePotsList = $("side-pots-list");
 const currentBetDisplay = $("current-bet-display");
 const myStackDisplay = $("my-stack-display");
+const tableBets = $("table-bets");
 const stagedArea = $("staged-area");
+const stagedChipsVisual = $("staged-chips-visual");
 const stagedAmount = $("staged-amount");
 const btnStartHand = $("btn-start-hand");
 const dropHint = $("drop-hint");
+const fxLayer = $("fx-layer");
 
 const btnFold = $("btn-fold");
 const btnCall = $("btn-call");
@@ -86,13 +93,11 @@ const hostPlayersList = $("host-players-list");
 const tabBtnHost = $("tab-btn-host");
 const toastEl = $("toast");
 
-// === ЗВУК ФИШЕК (WEB AUDIO API) ===
+// === ЗВУК ФИШЕК ===
 function playChipSound(pitch = 1) {
   if (!soundEnabled) return;
   try {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
 
     const now = audioCtx.currentTime;
@@ -102,10 +107,10 @@ function playChipSound(pitch = 1) {
 
     osc1.type = "triangle";
     osc2.type = "sine";
-    osc1.frequency.setValueAtTime(2300 * pitch, now);
-    osc2.frequency.setValueAtTime(3900 * pitch, now);
+    osc1.frequency.setValueAtTime(2100 * pitch, now);
+    osc2.frequency.setValueAtTime(3600 * pitch, now);
 
-    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.setValueAtTime(0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
 
     osc1.connect(gain);
@@ -127,7 +132,97 @@ function showToast(msg) {
   toastTimer = setTimeout(() => toastEl.classList.add("hidden"), 2200);
 }
 
-// === УТИЛИТЫ ИГРОВОЙ ЛОГИКИ ===
+// === РАЗБИВКА СУММЫ НА ВИЗУАЛЬНЫЕ ФИШКИ И АНИМАЦИИ ===
+function decomposeChips(amount, maxChips = 6) {
+  const denoms = [500, 100, 25, 5];
+  const res = [];
+  let left = amount;
+  for (const d of denoms) {
+    while (left >= d && res.length < maxChips) {
+      res.push(d);
+      left -= d;
+    }
+  }
+  if (res.length === 0 && amount > 0) res.push(5);
+  return res;
+}
+
+function renderMiniChipsHtml(amount, maxChips = 6) {
+  return decomposeChips(amount, maxChips)
+    .map((d) => `<span class="mini-chip mc-${d}"></span>`)
+    .join("");
+}
+
+function spawnFlyingChip(fromX, fromY, toX, toY, denom, delayMs = 0) {
+  const chip = document.createElement("div");
+  chip.className = `fx-chip mc-${denom}`;
+  chip.style.left = `${fromX - 11}px`;
+  chip.style.top = `${fromY - 11}px`;
+  chip.style.opacity = "1";
+  fxLayer.appendChild(chip);
+
+  setTimeout(() => {
+    requestAnimationFrame(() => {
+      const jitterX = (Math.random() - 0.5) * 14;
+      const jitterY = (Math.random() - 0.5) * 10;
+      chip.style.transform = `translate(${toX - fromX + jitterX}px, ${toY - fromY + jitterY}px) scale(0.85)`;
+      chip.style.opacity = "0";
+    });
+  }, delayMs);
+
+  setTimeout(() => chip.remove(), delayMs + 680);
+}
+
+function animateSweepToPot(pileSnapshots) {
+  const potRect = potBox.getBoundingClientRect();
+  const toX = potRect.left + potRect.width / 2;
+  const toY = potRect.top + potRect.height / 2;
+
+  let any = false;
+  pileSnapshots.forEach((snap, idx) => {
+    const chips = decomposeChips(snap.amount, 5);
+    chips.forEach((d, cIdx) => {
+      any = true;
+      spawnFlyingChip(snap.x, snap.y, toX, toY, d, idx * 45 + cIdx * 35);
+    });
+  });
+  if (any) playChipSound(1.15);
+}
+
+function animatePotToWinners(winnerIds, amount) {
+  if (!winnerIds || !winnerIds.length) return;
+  const potRect = potBox.getBoundingClientRect();
+  const fromX = potRect.left + potRect.width / 2;
+  const fromY = potRect.top + potRect.height / 2;
+  const chips = decomposeChips(Math.max(amount, 25), 8);
+
+  winnerIds.forEach((wId, wIdx) => {
+    const pill = playersBar.querySelector(`[data-player-id="${wId}"]`);
+    const targetRect = pill ? pill.getBoundingClientRect() : { left: window.innerWidth / 2, top: 45, width: 0, height: 0 };
+    const toX = targetRect.left + targetRect.width / 2;
+    const toY = targetRect.top + targetRect.height / 2;
+
+    chips.forEach((d, i) => {
+      spawnFlyingChip(fromX, fromY, toX, toY, d, wIdx * 90 + i * 50);
+    });
+  });
+  playChipSound(1.3);
+}
+
+function captureCurrentPilePositions() {
+  const snaps = [];
+  tableBets.querySelectorAll(".bet-pile").forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    snaps.push({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+      amount: parseInt(el.dataset.amount, 10) || 25
+    });
+  });
+  return snaps;
+}
+
+// === ИГРОВАЯ ЛОГИКА ===
 const STREET_NAMES = {
   lobby: "ПАУЗА",
   preflop: "ПРЕФЛОП",
@@ -164,7 +259,6 @@ function getTotalPot(players) {
   return players.reduce((sum, p) => sum + (p.handContrib || 0), 0);
 }
 
-// Расчёт основного и побочных банков (Side Pots)
 function calculatePots(players) {
   const contributors = players.filter((p) => (p.handContrib || 0) > 0);
   if (!contributors.length) return [];
@@ -225,12 +319,14 @@ function transitionToShowdown(room, reasonText) {
       const winner = room.players.find((p) => p.id === pot.eligible[0]);
       if (winner) {
         winner.stack += pot.amount;
-        addLog(room, `${winner.name} автоматически получает ${pot.amount} (неуравненная ставка).`);
+        addLog(room, `${winner.name} автоматически получает ${pot.amount}.`);
       }
     } else if (pot.eligible.length > 1) {
       unresolved.push(pot);
     }
   }
+
+  for (const p of room.players) p.bet = 0;
 
   if (unresolved.length === 0) {
     finishHandToLobby(room, "Раздача завершена.");
@@ -265,12 +361,16 @@ function finishHandToLobby(room, bannerText) {
 function advanceAfterAction(room) {
   const activeNotFolded = room.players.filter((p) => p.inHand && !p.folded);
 
-  // Остался один игрок — сразу отдаём ему банк
   if (activeNotFolded.length === 1) {
     const winner = activeNotFolded[0];
     const total = getTotalPot(room.players);
     winner.stack += total;
-    const msg = `${winner.name} забирает банк ${total} (остальные сбросили).`;
+    room.lastPayout = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      winnerIds: [winner.id],
+      amount: total
+    };
+    const msg = `${winner.name} забирает банк ${total}.`;
     addLog(room, msg);
     finishHandToLobby(room, msg);
     return;
@@ -282,7 +382,6 @@ function advanceAfterAction(room) {
     canBet.length === 0 || (canBet.length === 1 && canBet[0].bet >= room.currentBet);
 
   if (allActedAndMatched || noMoreBettingPossible) {
-    // Круг торгов завершён
     if (room.street === "river" || noMoreBettingPossible) {
       const msg =
         noMoreBettingPossible && room.street !== "river"
@@ -294,9 +393,9 @@ function advanceAfterAction(room) {
 
     const nextStreetMap = { preflop: "flop", flop: "turn", turn: "river" };
     const streetPrompts = {
-      flop: "Выкладывайте Флоп (3 карты)!",
-      turn: "Выкладывайте Тёрн (4-я карта)!",
-      river: "Выкладывайте Ривер (5-я карта)!"
+      flop: "Выкладывайте Флоп (3 карты)",
+      turn: "Выкладывайте Тёрн (4-я карта)",
+      river: "Выкладывайте Ривер (5-я карта)"
     };
 
     room.street = nextStreetMap[room.street];
@@ -318,19 +417,16 @@ function advanceAfterAction(room) {
     return;
   }
 
-  // Передаём ход следующему активному игроку
   room.turnIndex = findNextIndex(
     room.players,
     room.turnIndex,
     (p) => p.inHand && !p.folded && !p.allIn
   );
   const nextPlayer = room.players[room.turnIndex];
-  if (nextPlayer) {
-    room.banner = `Ход игрока: ${nextPlayer.name}`;
-  }
+  if (nextPlayer) room.banner = `Ход: ${nextPlayer.name}`;
 }
 
-// === СОЗДАНИЕ И ВХОД В КОМНАТУ ===
+// === КОМНАТЫ ===
 function generateRoomCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -359,7 +455,7 @@ async function createRoom() {
     turnIndex: -1,
     currentBet: 0,
     minRaise: bigBlind,
-    banner: "Стол создан. Ждём друзей!",
+    banner: "Стол открыт. Ждём игроков.",
     players: [
       {
         id: myId,
@@ -375,6 +471,7 @@ async function createRoom() {
     ],
     showdownPots: [],
     logs: [`Стол ${code} создан (${name}).`],
+    lastPayout: null,
     lastState: null
   };
 
@@ -384,7 +481,7 @@ async function createRoom() {
     localStorage.setItem(STORAGE_KEYS.roomCode, code);
     enterRoom(code);
   } catch (err) {
-    authError.textContent = "Ошибка Firebase: проверь firebase-config.js и правила БД.";
+    authError.textContent = "Ошибка Firebase. Проверь конфиг и правила БД.";
     console.error(err);
   }
 }
@@ -431,13 +528,17 @@ async function joinRoom(codeInput, nameInput) {
     localStorage.setItem(STORAGE_KEYS.roomCode, code);
     enterRoom(code);
   } catch (err) {
-    authError.textContent = "Не удалось подключиться к комнате.";
+    authError.textContent = "Не удалось подключиться.";
     console.error(err);
   }
 }
 
 function enterRoom(code) {
   currentRoomCode = code;
+  isFirstSnapshot = true;
+  lastStreet = null;
+  lastPayoutId = null;
+
   authScreen.classList.add("hidden");
   gameScreen.classList.remove("hidden");
   roomCodeDisplay.textContent = code;
@@ -450,14 +551,40 @@ function enterRoom(code) {
       return;
     }
     const room = normalizeRoom(snap.val());
-    // Если нас кикнули
     if (!room.players.some((p) => p.id === myId)) {
       showToast("Тебя удалили со стола");
       leaveRoomLocal();
       return;
     }
+
+    // Проверяем анимации до перерисовки DOM
+    const prevPiles = captureCurrentPilePositions();
+    const streetChanged =
+      !isFirstSnapshot &&
+      lastStreet &&
+      lastStreet !== "lobby" &&
+      room.street !== lastStreet;
+
+    const newPayout =
+      !isFirstSnapshot &&
+      room.lastPayout &&
+      room.lastPayout.id !== lastPayoutId
+        ? room.lastPayout
+        : null;
+
     currentRoom = room;
     renderGame();
+
+    if (streetChanged && prevPiles.length > 0) {
+      animateSweepToPot(prevPiles);
+    }
+    if (newPayout) {
+      setTimeout(() => animatePotToWinners(newPayout.winnerIds, newPayout.amount), streetChanged ? 380 : 60);
+    }
+
+    lastStreet = room.street;
+    lastPayoutId = room.lastPayout ? room.lastPayout.id : null;
+    isFirstSnapshot = false;
   });
 }
 
@@ -474,7 +601,6 @@ function leaveRoomLocal() {
   authScreen.classList.remove("hidden");
 }
 
-// === ДЕЙСТВИЯ В ИГРЕ (ТРАНЗАКЦИИ) ===
 function mutateRoom(mutator) {
   if (!currentRoomCode) return;
   const roomRef = ref(db, `rooms/${currentRoomCode}`);
@@ -486,6 +612,7 @@ function mutateRoom(mutator) {
   });
 }
 
+// === ДЕЙСТВИЯ ===
 function startNewHand() {
   mutateRoom((room) => {
     if (room.status !== "lobby") return false;
@@ -497,7 +624,6 @@ function startNewHand() {
 
     saveUndoSnapshot(room);
 
-    // Сбрасываем поля игроков
     for (const p of room.players) {
       p.bet = 0;
       p.handContrib = 0;
@@ -507,13 +633,11 @@ function startNewHand() {
       p.inHand = p.stack > 0;
     }
 
-    // Двигаем дилера
     const startSearch = room.dealerIndex < 0 ? room.players.length - 1 : room.dealerIndex;
     room.dealerIndex = findNextIndex(room.players, startSearch, (p) => p.inHand);
 
     let sbIdx, bbIdx, firstTurnIdx;
     if (eligible.length === 2) {
-      // Heads-up правила
       sbIdx = room.dealerIndex;
       bbIdx = findNextIndex(room.players, sbIdx, (p) => p.inHand);
       firstTurnIdx = sbIdx;
@@ -532,7 +656,6 @@ function startNewHand() {
     room.minRaise = room.settings.bigBlind;
     room.showdownPots = [];
 
-    // Если кто-то на блайндах сразу ушёл в all-in, ищем первого, кто может ходить
     if (room.players[firstTurnIdx].allIn) {
       firstTurnIdx = findNextIndex(
         room.players,
@@ -542,15 +665,12 @@ function startNewHand() {
     }
     room.turnIndex = firstTurnIdx;
 
-    addLog(
-      room,
-      `Новая раздача! Дилер: ${room.players[room.dealerIndex].name}. Блайнды: ${sbPaid}/${bbPaid}.`
-    );
+    addLog(room, `Раздача началась. Дилер: ${room.players[room.dealerIndex].name} (${sbPaid}/${bbPaid}).`);
 
     if (room.turnIndex === -1) {
       transitionToShowdown(room, "Все в All-in на блайндах! Вскрытие.");
     } else {
-      room.banner = `Префлоп. Ход: ${room.players[room.turnIndex].name}`;
+      room.banner = `Префлоп • Ход: ${room.players[room.turnIndex].name}`;
     }
   });
 }
@@ -567,7 +687,7 @@ function playerAction(type, customAmount = 0) {
     if (type === "fold") {
       p.folded = true;
       p.acted = true;
-      addLog(room, `${p.name} сбросил карты (Fold).`);
+      addLog(room, `${p.name} — Fold.`);
     } else if (type === "call") {
       const toCall = Math.max(0, room.currentBet - p.bet);
       const actual = Math.min(p.stack, toCall);
@@ -577,20 +697,18 @@ function playerAction(type, customAmount = 0) {
       p.acted = true;
       if (p.stack === 0) p.allIn = true;
 
-      if (actual === 0) {
-        addLog(room, `${p.name} — Check.`);
-      } else {
-        addLog(room, `${p.name} уравнял (${actual})${p.allIn ? " [ALL-IN]" : ""}.`);
-      }
+      addLog(
+        room,
+        actual === 0
+          ? `${p.name} — Check.`
+          : `${p.name} уравнял ${actual}${p.allIn ? " [ALL-IN]" : ""}.`
+      );
     } else if (type === "bet") {
       const put = Math.min(p.stack, Math.max(1, customAmount));
       const newTotalBet = p.bet + put;
       const toCall = Math.max(0, room.currentBet - p.bet);
 
-      if (newTotalBet < room.currentBet && put < p.stack) {
-        // Нельзя поставить меньше колла, если это не all-in
-        return false;
-      }
+      if (newTotalBet < room.currentBet && put < p.stack) return false;
 
       p.stack -= put;
       p.bet = newTotalBet;
@@ -599,10 +717,8 @@ function playerAction(type, customAmount = 0) {
       if (p.stack === 0) p.allIn = true;
 
       if (newTotalBet > room.currentBet) {
-        const raiseSize = newTotalBet - room.currentBet;
-        room.minRaise = Math.max(room.minRaise, raiseSize);
+        room.minRaise = Math.max(room.minRaise, newTotalBet - room.currentBet);
         room.currentBet = newTotalBet;
-        // Остальные активные игроки должны снова ответить на рейз
         for (const other of room.players) {
           if (other.id !== p.id && other.inHand && !other.folded && !other.allIn) {
             other.acted = false;
@@ -625,8 +741,7 @@ function playerAction(type, customAmount = 0) {
       p.acted = true;
 
       if (newTotalBet > room.currentBet) {
-        const raiseSize = newTotalBet - room.currentBet;
-        room.minRaise = Math.max(room.minRaise, raiseSize);
+        room.minRaise = Math.max(room.minRaise, newTotalBet - room.currentBet);
         room.currentBet = newTotalBet;
         for (const other of room.players) {
           if (other.id !== p.id && other.inHand && !other.folded && !other.allIn) {
@@ -670,19 +785,24 @@ function awardCurrentPot() {
       }
     }
 
+    room.lastPayout = {
+      id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+      winnerIds: winnersArr,
+      amount: pot.amount
+    };
+
     addLog(room, `Банк ${pot.amount} забрал(и): ${winnerNames.join(", ")}.`);
 
     if (room.showdownPots.length === 0) {
-      finishHandToLobby(room, `Победитель: ${winnerNames.join(", ")}. Готовы к новой раздаче!`);
+      finishHandToLobby(room, `Победитель: ${winnerNames.join(", ")}.`);
     }
   });
 
   selectedWinners.clear();
   hostOverrideShowdown = false;
-  playChipSound(1.3);
 }
 
-// === ПОЖЕРТВОВАНИЯ И ПАНЕЛЬ ХОСТА ===
+// === ПЕРЕВОДЫ И ХОСТ ===
 function sendDonation() {
   const targetId = donateTarget.value;
   const amount = parseInt(donateAmount.value, 10);
@@ -693,19 +813,19 @@ function sendDonation() {
 
   mutateRoom((room) => {
     if (room.status !== "lobby") {
-      donateMsg.textContent = "Переводы доступны только между раздачами!";
+      donateMsg.textContent = "Переводы доступны только между раздачами.";
       return false;
     }
     const me = room.players.find((p) => p.id === myId);
     const target = room.players.find((p) => p.id === targetId);
     if (!me || !target || me.stack < amount) {
-      donateMsg.textContent = "Недостаточно фишек!";
+      donateMsg.textContent = "Недостаточно фишек.";
       return false;
     }
     me.stack -= amount;
     target.stack += amount;
-    addLog(room, `${me.name} пожертвовал ${amount} фишек игроку ${target.name}.`);
-    donateMsg.textContent = `Переведено ${amount} → ${target.name}!`;
+    addLog(room, `${me.name} передал ${amount} → ${target.name}.`);
+    donateMsg.textContent = `Переведено ${amount} → ${target.name}`;
   });
   playChipSound(1.1);
 }
@@ -742,7 +862,7 @@ function hostSetStack(playerId, newStack) {
     const p = room.players.find((x) => x.id === playerId);
     if (!p) return false;
     p.stack = val;
-    addLog(room, `Хост установил стек ${p.name} = ${val}.`);
+    addLog(room, `Хост обновил стек ${p.name}: ${val}.`);
   });
   showToast("Стек обновлён");
 }
@@ -767,7 +887,7 @@ function hostKickPlayer(playerId) {
   });
 }
 
-// === ОТРИСОВКА ИНТЕРФЕЙСА ===
+// === ОТРИСОВКА ===
 function renderGame() {
   const room = currentRoom;
   if (!room) return;
@@ -778,24 +898,41 @@ function renderGame() {
   const isDealer = dealer && dealer.id === myId;
   const isMyTurn = room.status === "playing" && room.players[room.turnIndex]?.id === myId;
 
-  // Заголовок и статусы
+  const totalPot = getTotalPot(room.players);
+  const currentRoundBetsTotal = room.players.reduce((s, p) => s + (p.bet || 0), 0);
+  const centerPot = Math.max(0, totalPot - currentRoundBetsTotal);
+
   streetBadge.textContent = STREET_NAMES[room.street] || room.street.toUpperCase();
   tableBanner.textContent = room.banner || "";
-  potAmount.textContent = getTotalPot(room.players);
+  potAmount.textContent = totalPot;
+  potChipsVisual.innerHTML = centerPot > 0 ? renderMiniChipsHtml(centerPot, 5) : "";
   currentBetDisplay.textContent = room.currentBet || 0;
   myStackDisplay.textContent = me ? me.stack : 0;
 
   // Сайд-поты
   const pots = calculatePots(room.players);
-  if (pots.length > 1) {
-    sidePotsList.innerHTML = pots
-      .map((p, i) => `<span class="side-pot-pill">${i === 0 ? "Осн" : "Сайд " + i}: ${p.amount}</span>`)
-      .join("");
-  } else {
-    sidePotsList.innerHTML = "";
-  }
+  sidePotsList.innerHTML =
+    pots.length > 1
+      ? pots.map((p, i) => `<span class="side-pot-pill">${i === 0 ? "Осн" : "Сайд " + i}: ${p.amount}</span>`).join("")
+      : "";
 
-  // Панель игроков
+  // Вкинутые на стол фишки игроков в текущем круге
+  const activeBets = room.players.filter((p) => (p.bet || 0) > 0);
+  tableBets.innerHTML = activeBets
+    .map(
+      (p) => `
+      <div class="bet-pile" data-amount="${p.bet}">
+        <div class="mini-stack">${renderMiniChipsHtml(p.bet, 5)}</div>
+        <div class="bet-pile-info">
+          <span class="bet-pile-name">${escapeHtml(p.name)}</span>
+          <span class="bet-pile-sum">${p.bet}</span>
+        </div>
+      </div>
+    `
+    )
+    .join("");
+
+  // Игроки сверху
   playersBar.innerHTML = room.players
     .map((p, idx) => {
       const classes = ["player-pill"];
@@ -810,71 +947,56 @@ function renderGame() {
       }
 
       return `
-        <div class="${classes.join(" ")}">
+        <div class="${classes.join(" ")}" data-player-id="${p.id}">
           ${idx === room.dealerIndex ? '<div class="dealer-btn">D</div>' : ""}
           <div class="player-name">${escapeHtml(p.name)}</div>
           <div class="player-stack">${p.stack}</div>
-          ${p.bet > 0 ? `<div class="player-bet">Ставка: ${p.bet}</div>` : ""}
+          ${p.bet > 0 ? `<div class="player-bet">На столе: ${p.bet}</div>` : ""}
           ${statusTag}
         </div>
       `;
     })
     .join("");
 
-  // Кнопка начала раздачи (видна хосту или дилеру в паузе)
   const canStart = room.status === "lobby" && (isHost || isDealer || room.dealerIndex === -1);
   btnStartHand.classList.toggle("hidden", !canStart);
   const readyCount = room.players.filter((p) => p.stack > 0).length;
   btnStartHand.disabled = readyCount < 2;
   btnStartHand.textContent = readyCount < 2 ? "Нужно ≥ 2 игрока с фишками" : "Начать раздачу";
 
-  // Ограничиваем stagedBet текущим стеком
   if (!isMyTurn || !me) stagedBet = 0;
   else if (stagedBet > me.stack) stagedBet = me.stack;
 
-  // Отображение набираемой ставки
   stagedArea.classList.toggle("hidden", stagedBet <= 0);
   stagedAmount.textContent = stagedBet;
+  stagedChipsVisual.innerHTML = stagedBet > 0 ? renderMiniChipsHtml(stagedBet, 6) : "";
   dropHint.classList.toggle("hidden", !isMyTurn);
 
-  // Кнопки действий
   const toCall = me ? Math.max(0, (room.currentBet || 0) - (me.bet || 0)) : 0;
   btnFold.disabled = !isMyTurn;
   btnCall.disabled = !isMyTurn;
   btnAllin.disabled = !isMyTurn || !me || me.stack <= 0;
-
-  if (toCall === 0) {
-    btnCall.textContent = "Check";
-  } else {
-    const callAmt = me ? Math.min(me.stack, toCall) : toCall;
-    btnCall.textContent = `Call ${callAmt}`;
-  }
+  btnCall.textContent = toCall === 0 ? "Check" : `Call ${me ? Math.min(me.stack, toCall) : toCall}`;
 
   if (stagedBet > 0 && isMyTurn) {
     btnBet.classList.remove("hidden");
     const newTotal = (me?.bet || 0) + stagedBet;
-    const valid = newTotal >= room.currentBet || stagedBet === me.stack;
-    btnBet.disabled = !valid;
+    btnBet.disabled = !(newTotal >= room.currentBet || stagedBet === me.stack);
     btnBet.textContent = toCall === 0 ? `Поставить ${stagedBet}` : `Докинуть ${stagedBet}`;
   } else {
     btnBet.classList.add("hidden");
   }
 
-  // Фишки активны только в твой ход
   document.querySelectorAll(".chip-stack").forEach((el) => {
     const val = parseInt(el.dataset.value, 10);
     const canUse = isMyTurn && me && me.stack - stagedBet >= val;
     el.classList.toggle("disabled", !canUse);
   });
 
-  // Модалка вскрытия
   renderShowdown(room, isDealer, isHost);
 
-  // Данные внутри меню (если оно открыто)
   tabBtnHost.classList.toggle("hidden", !isHost);
-  if (!menuModal.classList.contains("hidden")) {
-    renderMenuContents(room, isHost);
-  }
+  if (!menuModal.classList.contains("hidden")) renderMenuContents(room, isHost);
 }
 
 function renderShowdown(room, isDealer, isHost) {
@@ -891,12 +1013,12 @@ function renderShowdown(room, isDealer, isHost) {
   const canControl = isDealer || (isHost && hostOverrideShowdown);
 
   showdownTitle.textContent =
-    room.showdownPots.length > 1 ? "Вскрытие (несколько банков)" : "Вскрытие!";
+    room.showdownPots.length > 1 ? "Вскрытие (несколько банков)" : "Вскрытие";
   showdownSubtitle.textContent = canControl
-    ? "Выбери победителя (или нескольких при ничьей / сплите):"
-    : `Ждём, пока дилер (${dealer ? dealer.name : "—"}) выберет победителя...`;
+    ? "Выбери победителя (или нескольких при сплите):"
+    : `Ждём решение дилера (${dealer ? dealer.name : "—"})...`;
 
-  showdownPotBadge.textContent = `Разыгрывается банк: ${pot.amount}`;
+  showdownPotBadge.textContent = `Банк: ${pot.amount}`;
 
   showdownCandidates.innerHTML = pot.eligible
     .map((id) => {
@@ -906,7 +1028,7 @@ function renderShowdown(room, isDealer, isHost) {
       return `
         <button class="candidate-btn ${sel}" data-winner-id="${id}" ${canControl ? "" : "disabled"}>
           <span>${escapeHtml(p.name)}</span>
-          <span>${sel ? "✓ Выбран" : ""}</span>
+          <span>${sel ? "✓" : ""}</span>
         </button>
       `;
     })
@@ -927,18 +1049,15 @@ function renderShowdown(room, isDealer, isHost) {
 }
 
 function renderMenuContents(room, isHost) {
-  // Список получателей для перевода фишек
   const others = room.players.filter((p) => p.id !== myId);
   const prevVal = donateTarget.value;
   donateTarget.innerHTML = others.length
-    ? others.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (стек: ${p.stack})</option>`).join("")
+    ? others.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${p.stack})</option>`).join("")
     : `<option value="">Нет других игроков</option>`;
   if (others.some((p) => p.id === prevVal)) donateTarget.value = prevVal;
 
-  // Логи
   logsList.innerHTML = room.logs.map((l) => `<li>${escapeHtml(l)}</li>`).join("");
 
-  // Панель хоста
   if (isHost) {
     hostPlayersList.innerHTML = room.players
       .map(
@@ -947,7 +1066,7 @@ function renderMenuContents(room, isHost) {
         <span>${escapeHtml(p.name)}</span>
         <input type="number" value="${p.stack}" min="0" step="10" data-stack-id="${p.id}" />
         <button class="btn-tiny" data-save-stack="${p.id}">Ок</button>
-        ${p.id !== myId ? `<button class="btn-tiny" style="background:#991b1b" data-kick="${p.id}">Кик</button>` : ""}
+        ${p.id !== myId ? `<button class="btn-tiny" style="border-color:#542326;color:#d8a5a7" data-kick="${p.id}">Кик</button>` : ""}
       </div>
     `
       )
@@ -975,7 +1094,7 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
-// === DRAG & DROP + ТАП ПО ФИШКАМ (POINTER EVENTS) ===
+// === DRAG & DROP + ТАП ПО ФИШКАМ ===
 function initChipDragging() {
   document.querySelectorAll(".chip-stack").forEach((stackEl) => {
     stackEl.addEventListener("pointerdown", (e) => {
@@ -989,9 +1108,7 @@ function initChipDragging() {
       stackEl.setPointerCapture(e.pointerId);
 
       const onMove = (ev) => {
-        const dx = ev.clientX - startX;
-        const dy = ev.clientY - startY;
-        if (!isDragging && Math.hypot(dx, dy) > 10) {
+        if (!isDragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
           isDragging = true;
           ghost = stackEl.querySelector(".poker-chip").cloneNode(true);
           ghost.classList.add("chip-ghost");
@@ -1000,10 +1117,8 @@ function initChipDragging() {
         if (isDragging && ghost) {
           ghost.style.left = `${ev.clientX}px`;
           ghost.style.top = `${ev.clientY}px`;
-
           const feltRect = tableFelt.getBoundingClientRect();
-          const overFelt = ev.clientY <= feltRect.bottom + 20;
-          tableFelt.classList.toggle("drop-active", overFelt);
+          tableFelt.classList.toggle("drop-active", ev.clientY <= feltRect.bottom + 24);
         }
       };
 
@@ -1019,8 +1134,7 @@ function initChipDragging() {
         }
 
         const feltRect = tableFelt.getBoundingClientRect();
-        const droppedOnTable = !isDragging || ev.clientY <= feltRect.bottom + 20;
-        if (droppedOnTable) {
+        if (!isDragging || ev.clientY <= feltRect.bottom + 24) {
           addStagedChip(value);
         }
       };
@@ -1037,11 +1151,11 @@ function addStagedChip(value) {
   const me = currentRoom.players.find((p) => p.id === myId);
   if (!me || stagedBet + value > me.stack) return;
   stagedBet += value;
-  playChipSound(0.9 + Math.min(value / 1000, 0.4));
+  playChipSound(0.9 + Math.min(value / 1000, 0.35));
   renderGame();
 }
 
-// === ПРИВЯЗКА СОБЫТИЙ UI ===
+// === СОБЫТИЯ UI ===
 document.querySelectorAll("[data-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
     document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
@@ -1084,7 +1198,7 @@ btnHostTakeover.addEventListener("click", () => {
 $("btn-copy-code").addEventListener("click", () => {
   if (!currentRoomCode) return;
   navigator.clipboard?.writeText(currentRoomCode);
-  showToast(`Код ${currentRoomCode} скопирован!`);
+  showToast(`Код ${currentRoomCode} скопирован`);
 });
 
 btnSound.textContent = soundEnabled ? "🔊" : "🔇";
@@ -1106,12 +1220,9 @@ $("btn-undo").addEventListener("click", hostUndo);
 $("btn-force-showdown").addEventListener("click", hostForceShowdown);
 $("btn-leave-room").addEventListener("click", leaveRoomLocal);
 
-// === АВТО-ВОССТАНОВЛЕНИЕ СЕССИИ (RECONNECT) ===
 initChipDragging();
 
 const savedName = localStorage.getItem(STORAGE_KEYS.playerName);
 const savedCode = localStorage.getItem(STORAGE_KEYS.roomCode);
 if (savedName) inputName.value = savedName;
-if (savedCode && savedName) {
-  joinRoom(savedCode, savedName);
-}
+if (savedCode && savedName) joinRoom(savedCode, savedName);
