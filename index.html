@@ -3,24 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Poker Chips — Трекер фишек</title>
+  <title>Poker Chips</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- ЭКРАН ВХОДА / ЛОББИ -->
+  <!-- ЭКРАН ВХОДА -->
   <div id="auth-screen" class="screen">
     <div class="auth-card">
       <div class="auth-logo">
-        <span class="chip-mini red"></span>
+        <span class="chip-mini burgundy"></span>
         <h1>POKER CHIPS</h1>
-        <span class="chip-mini black"></span>
+        <span class="chip-mini onyx"></span>
       </div>
-      <p class="auth-sub">Живые карты на руках • Фишки на экране</p>
 
       <div class="field">
         <label for="input-name">Твой ник</label>
-        <input id="input-name" type="text" maxlength="14" placeholder="Например, Вася" autocomplete="off" />
+        <input id="input-name" type="text" maxlength="14" autocomplete="off" />
       </div>
 
       <div class="tabs">
@@ -33,7 +32,7 @@
           <label for="input-code">Код комнаты</label>
           <input id="input-code" type="text" maxlength="6" placeholder="A1B2" style="text-transform: uppercase;" autocomplete="off" />
         </div>
-        <button id="btn-join" class="btn primary full">Сесть за стол</button>
+        <button id="btn-join" class="btn brass full">Сесть за стол</button>
       </div>
 
       <div id="tab-create" class="tab-content">
@@ -43,15 +42,15 @@
             <input id="input-stack" type="number" value="1000" min="50" step="50" />
           </div>
           <div class="field">
-            <label for="input-sb">Малый блайнд</label>
+            <label for="input-sb">Small blind</label>
             <input id="input-sb" type="number" value="10" min="5" step="5" />
           </div>
         </div>
         <div class="field">
-          <label for="input-bb">Большой блайнд</label>
+          <label for="input-bb">Big blind</label>
           <input id="input-bb" type="number" value="20" min="10" step="5" />
         </div>
-        <button id="btn-create" class="btn primary full">Создать и войти</button>
+        <button id="btn-create" class="btn brass full">Создать и войти</button>
       </div>
 
       <div id="auth-error" class="error-msg"></div>
@@ -67,7 +66,7 @@
         <button id="btn-copy-code" class="code-badge" title="Скопировать код">
           <span id="room-code-display">----</span>
         </button>
-        <span id="street-badge" class="street-badge">ОЖИДАНИЕ</span>
+        <span id="street-badge" class="street-badge">ПАУЗА</span>
       </div>
       <div class="top-actions">
         <button id="btn-sound" class="icon-btn" title="Звук">🔊</button>
@@ -78,76 +77,135 @@
     <!-- Список игроков -->
     <section id="players-bar" class="players-bar"></section>
 
-    <!-- Сукно стола (Drop Zone) -->
-    <main id="table-felt" class="table-felt">
-      <!-- Декоративные атрибуты (SVG, вид сверху) -->
-      <div class="table-prop prop-whiskey" aria-hidden="true">
-        <svg viewBox="0 0 100 100">
-          <!-- Подставка -->
-          <circle cx="50" cy="50" r="46" fill="#2b180e" stroke="#4a2b18" stroke-width="2" />
-          <circle cx="50" cy="50" r="41" fill="none" stroke="#6b4226" stroke-width="1" stroke-dasharray="3 3" opacity="0.5" />
-          <!-- Стакан -->
-          <circle cx="50" cy="50" r="33" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.35)" stroke-width="3" />
-          <!-- Виски -->
-          <circle cx="50" cy="50" r="29" fill="url(#whiskeyGrad)" />
-          <!-- Кубики льда -->
-          <rect x="34" y="32" width="16" height="16" rx="3" fill="rgba(255,255,255,0.28)" transform="rotate(15 42 40)" />
-          <rect x="51" y="45" width="15" height="15" rx="3" fill="rgba(255,255,255,0.22)" transform="rotate(-20 58 52)" />
-          <rect x="37" y="52" width="12" height="12" rx="2" fill="rgba(255,255,255,0.18)" transform="rotate(35 43 58)" />
-          <!-- Блик на стекле -->
-          <path d="M26 36 A29 29 0 0 1 60 22" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round" />
-          <defs>
-            <radialGradient id="whiskeyGrad" cx="45%" cy="45%" r="55%">
-              <stop offset="0%" stop-color="#e39a3b" stop-opacity="0.85" />
-              <stop offset="70%" stop-color="#a85512" stop-opacity="0.9" />
-              <stop offset="100%" stop-color="#5c2805" stop-opacity="0.95" />
-            </radialGradient>
-          </defs>
-        </svg>
-      </div>
-
-      <div class="table-prop prop-coaster" aria-hidden="true">
-        <svg viewBox="0 0 80 80">
-          <rect x="8" y="8" width="64" height="64" rx="10" fill="#26150c" stroke="#4f2e1a" stroke-width="2" transform="rotate(-12 40 40)" />
-          <rect x="14" y="14" width="52" height="52" rx="6" fill="none" stroke="#c89d54" stroke-width="1" opacity="0.35" transform="rotate(-12 40 40)" />
-        </svg>
-      </div>
-
-      <!-- Информационный центр стола -->
-      <div class="table-center">
-        <div id="table-banner" class="table-banner">Ждём игроков...</div>
-
-        <div class="pot-box">
-          <div class="pot-label">ОБЩИЙ БАНК</div>
-          <div id="pot-amount" class="pot-amount">0</div>
-          <div id="side-pots-list" class="side-pots-list"></div>
+    <!-- Сцена комнаты + овальный стол -->
+    <main class="table-stage">
+      <div class="poker-table">
+        <!-- Верхний лоток дилера -->
+        <div class="dealer-tray" aria-hidden="true">
+          <span class="tray-col tc-burgundy"></span>
+          <span class="tray-col tc-green"></span>
+          <span class="tray-col tc-onyx"></span>
+          <span class="tray-col tc-brass"></span>
+          <span class="tray-col tc-ivory"></span>
         </div>
 
-        <div class="bet-info-row">
-          <span>Текущая ставка: <strong id="current-bet-display">0</strong></span>
-          <span>Твой стек: <strong id="my-stack-display">0</strong></span>
-        </div>
+        <!-- Сукно стола (Drop Zone) -->
+        <div id="table-felt" class="table-felt">
+          <div class="felt-rail-line" aria-hidden="true"></div>
 
-        <!-- Зона набираемой ставки (при перетаскивании фишек) -->
-        <div id="staged-area" class="staged-area hidden">
-          <div class="staged-label">На столе: <strong id="staged-amount">0</strong></div>
-          <button id="btn-clear-staged" class="btn-tiny">Сброс ✕</button>
-        </div>
+          <!-- Стакан с виски (справа сверху) -->
+          <div class="table-prop prop-whiskey" aria-hidden="true">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="45" fill="#1b110b" stroke="#3c2618" stroke-width="2" />
+              <circle cx="50" cy="50" r="39" fill="none" stroke="#9e7b3c" stroke-width="0.9" stroke-dasharray="2 3" opacity="0.45" />
+              <circle cx="50" cy="50" r="31" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.28)" stroke-width="2.5" />
+              <circle cx="50" cy="50" r="27" fill="url(#whiskeyG)" />
+              <rect x="36" y="34" width="15" height="15" rx="2" fill="rgba(255,255,255,0.22)" transform="rotate(14 43 41)" />
+              <rect x="49" y="47" width="13" height="13" rx="2" fill="rgba(255,255,255,0.16)" transform="rotate(-18 55 53)" />
+              <path d="M28 38 A27 27 0 0 1 58 24" fill="none" stroke="rgba(255,255,255,0.38)" stroke-width="1.8" stroke-linecap="round" />
+              <defs>
+                <radialGradient id="whiskeyG" cx="42%" cy="42%" r="58%">
+                  <stop offset="0%" stop-color="#c97b28" stop-opacity="0.88" />
+                  <stop offset="68%" stop-color="#7c3a0d" stop-opacity="0.92" />
+                  <stop offset="100%" stop-color="#3c1804" stop-opacity="0.96" />
+                </radialGradient>
+              </defs>
+            </svg>
+          </div>
 
-        <!-- Кнопка начала новой раздачи (видна в паузе между раздачами) -->
-        <button id="btn-start-hand" class="btn gold hidden">Начать раздачу</button>
+          <!-- Пистолет на пачке купюр (слева снизу) -->
+          <div class="table-prop prop-gun" aria-hidden="true">
+            <svg viewBox="0 0 140 100">
+              <!-- Пачка купюр -->
+              <g transform="rotate(-12 68 56)">
+                <rect x="26" y="34" width="72" height="36" rx="2" fill="#8b967c" stroke="#48523e" stroke-width="1.2" />
+                <rect x="30" y="38" width="72" height="36" rx="2" fill="#a2ad92" stroke="#535e48" stroke-width="1.2" transform="rotate(6 66 56)" />
+                <rect x="58" y="36" width="12" height="38" fill="#c2a467" opacity="0.85" transform="rotate(6 66 56)" />
+              </g>
+              <!-- Силуэт пистолета (вид сверху-сбоку) -->
+              <g transform="translate(14, 6) rotate(-18 55 45)">
+                <path d="M22 30 L96 30 L102 34 L102 42 L84 44 L80 48 L62 48 L56 76 L38 78 L42 50 L26 47 L22 40 Z"
+                      fill="#232220" stroke="#4d4a45" stroke-width="1.4" />
+                <!-- Затвор и ствол -->
+                <rect x="24" y="32" width="74" height="7" rx="1.5" fill="#151413" />
+                <line x1="34" y1="34" x2="72" y2="34" stroke="#5c5852" stroke-width="1" opacity="0.6" />
+                <!-- Деревянная рукоять -->
+                <path d="M44 50 L57 49 L53 73 L41 74 Z" fill="#4f2915" stroke="#2c1408" stroke-width="1" />
+                <!-- Спусковая скоба -->
+                <path d="M60 48 Q68 58 75 48" fill="none" stroke="#3c3a37" stroke-width="2" />
+              </g>
+            </svg>
+          </div>
+
+          <!-- Сигара и зажигалка Zippo (справа снизу) -->
+          <div class="table-prop prop-cigar" aria-hidden="true">
+            <svg viewBox="0 0 110 90">
+              <!-- Латунная зажигалка -->
+              <g transform="translate(68, 42) rotate(22)">
+                <rect x="0" y="0" width="22" height="30" rx="3" fill="url(#brassG)" stroke="#5c461f" stroke-width="1.2" />
+                <line x1="0" y1="10" x2="22" y2="10" stroke="#4a3717" stroke-width="1.2" />
+              </g>
+              <!-- Подставка + сигара -->
+              <g transform="translate(10, 48) rotate(-25)">
+                <rect x="14" y="6" width="24" height="14" rx="2" fill="#23130b" stroke="#472816" stroke-width="1" />
+                <rect x="2" y="9" width="60" height="8" rx="4" fill="#522c14" stroke="#2d1507" stroke-width="1" />
+                <rect x="40" y="9" width="7" height="8" fill="#a8833b" />
+                <circle cx="4" cy="13" r="3.5" fill="#7a7470" />
+                <circle cx="3" cy="13" r="1.8" fill="#d9531e" opacity="0.85" />
+              </g>
+              <defs>
+                <linearGradient id="brassG" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#c9a55b" />
+                  <stop offset="50%" stop-color="#8c6d2f" />
+                  <stop offset="100%" stop-color="#5c451b" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <!-- Центр стола -->
+          <div class="table-center">
+            <div id="table-banner" class="table-banner">Ждём игроков...</div>
+
+            <div id="pot-box" class="pot-box">
+              <div class="pot-label">БАНК</div>
+              <div class="pot-row">
+                <div id="pot-chips-visual" class="mini-stack"></div>
+                <div id="pot-amount" class="pot-amount">0</div>
+              </div>
+              <div id="side-pots-list" class="side-pots-list"></div>
+            </div>
+
+            <div class="bet-info-row">
+              <span>Ставка: <strong id="current-bet-display">0</strong></span>
+              <span>Стек: <strong id="my-stack-display">0</strong></span>
+            </div>
+
+            <!-- Вкинутые фишки на сукне в текущем круге -->
+            <div id="table-bets" class="table-bets"></div>
+
+            <!-- Набираемая черновая ставка -->
+            <div id="staged-area" class="staged-area hidden">
+              <div id="staged-chips-visual" class="mini-stack"></div>
+              <div class="staged-label">+<strong id="staged-amount">0</strong></div>
+              <button id="btn-clear-staged" class="btn-tiny">✕</button>
+            </div>
+
+            <button id="btn-start-hand" class="btn brass hidden">Начать раздачу</button>
+          </div>
+
+          <div class="drop-hint" id="drop-hint">Тяни фишки на сукно или тапай</div>
+        </div>
       </div>
-
-      <div class="drop-hint" id="drop-hint">Тяни фишки сюда или тапай по ним</div>
     </main>
 
-    <!-- Нижняя панель действий и стопки фишек -->
+    <!-- Нижняя панель действий и фишек -->
     <footer class="bottom-dock">
       <div id="action-buttons" class="action-buttons">
-        <button id="btn-fold" class="btn danger">Fold</button>
-        <button id="btn-call" class="btn info">Check</button>
-        <button id="btn-bet" class="btn success hidden">Поставить</button>
-        <button id="btn-allin" class="btn warning">All-in</button>
+        <button id="btn-fold" class="btn act-fold">Fold</button>
+        <button id="btn-call" class="btn act-call">Check</button>
+        <button id="btn-bet" class="btn act-bet hidden">Поставить</button>
+        <button id="btn-allin" class="btn act-allin">All-in</button>
       </div>
 
       <div id="chips-tray" class="chips-tray">
@@ -167,71 +225,70 @@
     </footer>
   </div>
 
-  <!-- МОДАЛКА ВСКРЫТИЯ (SHOWDOWN) -->
+  <!-- Слой летающих фишек -->
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- МОДАЛКА ВСКРЫТИЯ -->
   <div id="showdown-modal" class="modal hidden">
     <div class="modal-card">
-      <h2 id="showdown-title">Вскрытие!</h2>
+      <h2 id="showdown-title">Вскрытие</h2>
       <p id="showdown-subtitle" class="modal-sub"></p>
       <div id="showdown-pot-badge" class="showdown-pot-badge"></div>
       <div id="showdown-candidates" class="candidates-list"></div>
       <div class="modal-actions">
-        <button id="btn-confirm-winner" class="btn primary full" disabled>Отдать банк</button>
+        <button id="btn-confirm-winner" class="btn brass full" disabled>Отдать банк</button>
         <button id="btn-host-takeover" class="btn outline full hidden">Перехватить управление (Хост)</button>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА МЕНЮ (Логи, Перевод фишек, Панель хоста) -->
+  <!-- МОДАЛКА МЕНЮ -->
   <div id="menu-modal" class="modal hidden">
-    <div class="modal-card menu-card">
+    <div class="modal-card">
       <div class="modal-header">
-        <h2>Меню стола</h2>
+        <h2>Стол</h2>
         <button id="btn-close-menu" class="icon-btn">✕</button>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn active" data-menu-tab="donate">Передать фишки</button>
+        <button class="tab-btn active" data-menu-tab="donate">Передать</button>
         <button class="tab-btn" data-menu-tab="logs">Лог</button>
         <button class="tab-btn" data-menu-tab="host" id="tab-btn-host">Хост</button>
       </div>
 
-      <!-- Вкладка пожертвований -->
       <div id="menu-donate" class="menu-tab-content active">
-        <p class="modal-sub">Переводить фишки другим игрокам можно в паузе между раздачами.</p>
+        <p class="modal-sub">Перевод фишек доступен в паузе между раздачами.</p>
         <div class="field">
           <label for="donate-target">Кому передать</label>
           <select id="donate-target"></select>
         </div>
         <div class="field">
-          <label for="donate-amount">Сколько фишек</label>
+          <label for="donate-amount">Сумма</label>
           <input id="donate-amount" type="number" min="5" step="5" value="100" />
         </div>
-        <button id="btn-send-donate" class="btn primary full">Перевести фишки</button>
+        <button id="btn-send-donate" class="btn brass full">Перевести фишки</button>
         <div id="donate-msg" class="info-msg"></div>
       </div>
 
-      <!-- Вкладка логов -->
       <div id="menu-logs" class="menu-tab-content">
         <ul id="logs-list" class="logs-list"></ul>
       </div>
 
-      <!-- Вкладка хоста -->
       <div id="menu-host" class="menu-tab-content">
         <div class="host-controls">
-          <button id="btn-undo" class="btn warning full">↶ Откатить последний ход</button>
+          <button id="btn-undo" class="btn outline full">↶ Откатить последний ход</button>
           <button id="btn-force-showdown" class="btn outline full">Принудительно к вскрытию</button>
           <div class="divider"></div>
-          <label>Управление игроками (стек / кик):</label>
+          <label class="small-label">Игроки (стек / кик):</label>
           <div id="host-players-list" class="host-players-list"></div>
         </div>
       </div>
 
       <div class="divider"></div>
-      <button id="btn-leave-room" class="btn danger outline full">Выйти из комнаты</button>
+      <button id="btn-leave-room" class="btn act-fold full">Выйти из комнаты</button>
     </div>
   </div>
 
-  <!-- Всплывающие уведомления -->
   <div id="toast" class="toast hidden"></div>
 
   <script type="module" src="app.js"></script>
