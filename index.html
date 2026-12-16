@@ -120,7 +120,6 @@
                 <stop offset="65%" stop-color="#47214f" />
                 <stop offset="100%" stop-color="#180a1c" />
               </linearGradient>
-              <!-- Паттерн рёбер фишек -->
               <pattern id="chipEdges" width="26" height="4.5" patternUnits="userSpaceOnUse">
                 <rect x="0" y="0" width="26" height="3.2" fill="none" />
                 <rect x="0" y="3.2" width="26" height="1.3" fill="rgba(0,0,0,0.58)" />
@@ -129,39 +128,31 @@
               </pattern>
             </defs>
 
-            <!-- Корпус лотка -->
             <path d="M4 1 H206 V28 Q206 44 188 44 H22 Q4 44 4 28 Z" fill="url(#trayFrame)" stroke="#6e562c" stroke-width="1.3" />
             <path d="M8 4 H202 V27 Q202 40 186 40 H24 Q8 40 8 27 Z" fill="#070605" />
 
-            <!-- 5 пазов и объёмные стопки -->
             <g>
-              <!-- Слот 1: 5 -->
               <rect x="15" y="6" width="28" height="31" rx="6" fill="#040303" stroke="#1f1a15" stroke-width="1" />
               <rect x="17" y="8" width="24" height="27" rx="4" fill="url(#cyl5)" />
               <rect x="17" y="8" width="24" height="27" rx="4" fill="url(#chipEdges)" />
 
-              <!-- Слот 2: 10 -->
               <rect x="53" y="6" width="28" height="31" rx="6" fill="#040303" stroke="#1f1a15" stroke-width="1" />
               <rect x="55" y="8" width="24" height="27" rx="4" fill="url(#cyl10)" />
               <rect x="55" y="8" width="24" height="27" rx="4" fill="url(#chipEdges)" />
 
-              <!-- Слот 3: 25 -->
               <rect x="91" y="6" width="28" height="31" rx="6" fill="#040303" stroke="#1f1a15" stroke-width="1" />
               <rect x="93" y="8" width="24" height="27" rx="4" fill="url(#cyl25)" />
               <rect x="93" y="8" width="24" height="27" rx="4" fill="url(#chipEdges)" />
 
-              <!-- Слот 4: 100 -->
               <rect x="129" y="6" width="28" height="31" rx="6" fill="#040303" stroke="#1f1a15" stroke-width="1" />
               <rect x="131" y="8" width="24" height="27" rx="4" fill="url(#cyl100)" />
               <rect x="131" y="8" width="24" height="27" rx="4" fill="url(#chipEdges)" />
 
-              <!-- Слот 5: 500 -->
               <rect x="167" y="6" width="28" height="31" rx="6" fill="#040303" stroke="#1f1a15" stroke-width="1" />
               <rect x="169" y="8" width="24" height="27" rx="4" fill="url(#cyl500)" />
               <rect x="169" y="8" width="24" height="27" rx="4" fill="url(#chipEdges)" />
             </g>
 
-            <!-- Блик по верхнему краю -->
             <line x1="16" y1="2.5" x2="194" y2="2.5" stroke="rgba(229,198,135,0.28)" stroke-width="1" />
           </svg>
         </div>
@@ -190,99 +181,27 @@
             </svg>
           </div>
 
-          <!-- Чёткий Colt 1911 на пачке купюр (слева снизу) -->
+          <!-- Револьвер Colt Diamondback на пачке купюр (слева снизу) -->
           <div class="table-prop prop-gun" aria-hidden="true">
-            <svg viewBox="0 0 220 140">
-              <defs>
-                <linearGradient id="gunSteel" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#4e4c49" />
-                  <stop offset="32%" stop-color="#2a2927" />
-                  <stop offset="70%" stop-color="#191817" />
-                  <stop offset="100%" stop-color="#0e0d0c" />
-                </linearGradient>
-                <linearGradient id="gunFrame" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#343230" />
-                  <stop offset="100%" stop-color="#141312" />
-                </linearGradient>
-                <linearGradient id="gunWood" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#6b3719" />
-                  <stop offset="55%" stop-color="#47210d" />
-                  <stop offset="100%" stop-color="#291105" />
-                </linearGradient>
-                <pattern id="woodCheckering" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <path d="M 0 0 L 0 5 M 0 0 L 5 0" stroke="rgba(15,6,2,0.42)" stroke-width="0.8" />
-                </pattern>
-              </defs>
-
-              <!-- Пачка купюр -->
-              <g transform="translate(8, 12) rotate(-11 95 75)">
-                <rect x="28" y="42" width="116" height="54" rx="2.5" fill="#778269" stroke="#3b4332" stroke-width="1.3" />
-                <rect x="33" y="47" width="116" height="54" rx="2.5" fill="#8f9b7f" stroke="#444e3a" stroke-width="1.3" transform="rotate(4 91 74)" />
-                <g transform="rotate(4 91 74)">
-                  <rect x="38" y="52" width="106" height="44" rx="1.5" fill="none" stroke="#4e5943" stroke-width="1" />
-                  <ellipse cx="91" cy="74" rx="14" ry="17" fill="#7d8a6e" stroke="#4e5943" stroke-width="1" />
-                  <text x="43" y="62" font-family="Georgia,serif" font-size="8" font-weight="700" fill="#3a4232">100</text>
-                  <text x="125" y="92" font-family="Georgia,serif" font-size="8" font-weight="700" fill="#3a4232">100</text>
-                  <!-- Банковская лента -->
-                  <rect x="82" y="47" width="18" height="54" fill="#c7ab6d" stroke="#856d3b" stroke-width="0.9" />
-                  <line x1="85" y1="47" x2="85" y2="101" stroke="#856d3b" stroke-width="0.6" opacity="0.6" />
-                  <line x1="97" y1="47" x2="97" y2="101" stroke="#856d3b" stroke-width="0.6" opacity="0.6" />
+            <svg class="cash-stack-svg" viewBox="0 0 160 95">
+              <g transform="rotate(-10 80 48)">
+                <rect x="14" y="20" width="124" height="56" rx="3" fill="#6f7a62" stroke="#363e2e" stroke-width="1.5" />
+                <rect x="19" y="25" width="124" height="56" rx="3" fill="#889478" stroke="#3f4835" stroke-width="1.5" transform="rotate(5 81 53)" />
+                <g transform="rotate(5 81 53)">
+                  <rect x="25" y="31" width="112" height="44" rx="2" fill="none" stroke="#4a543f" stroke-width="1.2" />
+                  <ellipse cx="81" cy="53" rx="15" ry="18" fill="#768267" stroke="#4a543f" stroke-width="1.2" />
+                  <text x="30" y="42" font-family="Georgia,serif" font-size="9" font-weight="700" fill="#353d2d">100</text>
+                  <text x="116" y="71" font-family="Georgia,serif" font-size="9" font-weight="700" fill="#353d2d">100</text>
+                  <rect x="72" y="25" width="18" height="56" fill="#c7ab6d" stroke="#856d3b" stroke-width="1" />
                 </g>
-              </g>
-
-              <!-- Colt M1911A1 -->
-              <g transform="translate(14, 2) rotate(-14 100 65)">
-                <!-- Тень ствола на купюрах -->
-                <path d="M38 35 H182 V53 H126 L112 66 H98 L82 115 L52 111 L65 65 L45 57 Z" fill="rgba(0,0,0,0.48)" transform="translate(4, 6)" />
-
-                <!-- Выступающий курок -->
-                <path d="M40 33 C33 32 30 37 33 43 L43 44 Z" fill="#1e1d1c" stroke="#524f4b" stroke-width="1" />
-
-                <!-- Срез ствола спереди -->
-                <rect x="176" y="34" width="6" height="12" rx="1" fill="#6b6863" stroke="#222120" stroke-width="0.8" />
-
-                <!-- Затвор (Slide) -->
-                <path d="M42 30 H176 V49 H42 Z" fill="url(#gunSteel)" stroke="#111" stroke-width="1.2" />
-                <!-- Целик и мушка -->
-                <path d="M47 30 L50 26 H55 L56 30 Z" fill="#181716" />
-                <path d="M167 30 L171 26 L174 30 Z" fill="#181716" />
-                <!-- Верхний блик стали -->
-                <line x1="45" y1="32.5" x2="174" y2="32.5" stroke="rgba(255,255,255,0.22)" stroke-width="1.2" />
-                <!-- Окно выброса гильз -->
-                <path d="M98 31 H122 V39 H98 Z" fill="#11100f" stroke="#474542" stroke-width="0.8" />
-                <!-- Насечки на задней части затвора -->
-                <g stroke="#11100f" stroke-width="1.5">
-                  <line x1="51" y1="34" x2="49" y2="47" />
-                  <line x1="55" y1="34" x2="53" y2="47" />
-                  <line x1="59" y1="34" x2="57" y2="47" />
-                  <line x1="63" y1="34" x2="61" y2="47" />
-                  <line x1="67" y1="34" x2="65" y2="47" />
-                  <line x1="71" y1="34" x2="69" y2="47" />
-                </g>
-
-                <!-- Нижняя рамка и "бобровый хвост" -->
-                <path d="M35 45 C36 42 40 42 43 44 H176 V54 H126 L121 57 H89 L76 112 L47 108 L59 61 C56 54 45 53 35 45 Z"
-                      fill="url(#gunFrame)" stroke="#0d0c0b" stroke-width="1.2" />
-
-                <!-- Спусковая скоба и крючок -->
-                <path d="M88 55 H118 C122 55 123 68 114 71 H91 C86 71 85 62 88 55 Z"
-                      fill="none" stroke="#2c2a28" stroke-width="3.2" />
-                <path d="M106 56 C103 61 103 65 107 68" fill="none" stroke="#5c5954" stroke-width="2.6" stroke-linecap="round" />
-
-                <!-- Затворная задержка и кнопка магазина -->
-                <rect x="75" y="48" width="18" height="3.5" rx="1" fill="#474440" />
-                <circle cx="83" cy="63" r="2.6" fill="#4d4a45" stroke="#161514" stroke-width="0.8" />
-
-                <!-- Деревянная накладка рукояти -->
-                <path d="M62 63 L84 67 L73 106 L51 102 Z" fill="url(#gunWood)" stroke="#240e04" stroke-width="1" />
-                <path d="M62 63 L84 67 L73 106 L51 102 Z" fill="url(#woodCheckering)" />
-                <!-- Латунные винты -->
-                <circle cx="72" cy="70" r="2" fill="#b8934b" stroke="#261306" stroke-width="0.6" />
-                <circle cx="64" cy="98" r="2" fill="#b8934b" stroke="#261306" stroke-width="0.6" />
-                <!-- Пятка магазина -->
-                <path d="M47 108 L76 112 L75 116 L46 112 Z" fill="#141312" stroke="#3d3a37" stroke-width="0.8" />
               </g>
             </svg>
+            <img
+              class="revolver-img"
+              src="https://commons.wikimedia.org/wiki/Special:FilePath/Colt_Diamondback_Revolver_transparent.png?width=450"
+              alt=""
+              loading="lazy"
+            />
           </div>
 
           <!-- Сигара и зажигалка Zippo (справа снизу) -->
@@ -327,10 +246,8 @@
               <span>Стек: <strong id="my-stack-display">0</strong></span>
             </div>
 
-            <!-- Вкинутые фишки на сукне в текущем круге -->
             <div id="table-bets" class="table-bets"></div>
 
-            <!-- Набираемая черновая ставка -->
             <div id="staged-area" class="staged-area hidden">
               <div id="staged-chips-visual" class="mini-stack"></div>
               <div class="staged-label">+<strong id="staged-amount">0</strong></div>
@@ -378,56 +295,58 @@
   <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
 
   <!-- ВЫПЛЫВАЮЩАЯ ШТОРКА КОМБИНАЦИЙ -->
-  <div id="hands-backdrop" class="drawer-backdrop hidden"></div>
-  <aside id="hands-drawer" class="hands-drawer" aria-hidden="true">
-    <div class="drawer-header">
-      <h2>Комбинации</h2>
-      <button id="btn-close-hands" class="icon-btn">✕</button>
-    </div>
-    <p class="drawer-sub">От самой сильной к слабой</p>
-    <ol class="hands-list">
-      <li class="hand-item">
-        <div class="hand-meta"><strong>1. Роял-флеш</strong><span>10–A одной масти</span></div>
-        <div class="hand-cards"><span class="hc">A♠</span><span class="hc">K♠</span><span class="hc">Q♠</span><span class="hc">J♠</span><span class="hc">10♠</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>2. Стрит-флеш</strong><span>5 подряд одной масти</span></div>
-        <div class="hand-cards"><span class="hc red">9♥</span><span class="hc red">8♥</span><span class="hc red">7♥</span><span class="hc red">6♥</span><span class="hc red">5♥</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>3. Каре</strong><span>4 одинаковых карты</span></div>
-        <div class="hand-cards"><span class="hc">K♠</span><span class="hc red">K♥</span><span class="hc red">K♦</span><span class="hc">K♣</span><span class="hc dim">4♠</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>4. Фулл-хаус</strong><span>Тройка + пара</span></div>
-        <div class="hand-cards"><span class="hc">Q♠</span><span class="hc red">Q♥</span><span class="hc red">Q♦</span><span class="hc">9♣</span><span class="hc">9♠</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>5. Флеш</strong><span>5 карт одной масти</span></div>
-        <div class="hand-cards"><span class="hc red">A♦</span><span class="hc red">J♦</span><span class="hc red">8♦</span><span class="hc red">5♦</span><span class="hc red">2♦</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>6. Стрит</strong><span>5 подряд разных мастей</span></div>
-        <div class="hand-cards"><span class="hc">10♣</span><span class="hc red">9♦</span><span class="hc red">8♥</span><span class="hc">7♠</span><span class="hc">6♣</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>7. Сет (Тройка)</strong><span>3 одинаковых карты</span></div>
-        <div class="hand-cards"><span class="hc">J♠</span><span class="hc red">J♥</span><span class="hc red">J♦</span><span class="hc dim">8♣</span><span class="hc dim">3♠</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>8. Две пары</strong><span>Две разные пары</span></div>
-        <div class="hand-cards"><span class="hc">A♣</span><span class="hc red">A♦</span><span class="hc red">7♥</span><span class="hc">7♠</span><span class="hc dim">K♣</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>9. Пара</strong><span>2 одинаковых карты</span></div>
-        <div class="hand-cards"><span class="hc">10♠</span><span class="hc red">10♥</span><span class="hc dim red">K♦</span><span class="hc dim">6♣</span><span class="hc dim">2♠</span></div>
-      </li>
-      <li class="hand-item">
-        <div class="hand-meta"><strong>10. Старшая карта</strong><span>Если нет комбинаций</span></div>
-        <div class="hand-cards"><span class="hc">A♠</span><span class="hc dim red">Q♦</span><span class="hc dim">9♣</span><span class="hc dim red">6♥</span><span class="hc dim">3♠</span></div>
-      </li>
-    </ol>
-  </aside>
+  <div id="hands-overlay" class="hands-overlay hidden">
+    <div id="hands-backdrop" class="drawer-backdrop"></div>
+    <aside id="hands-drawer" class="hands-drawer">
+      <div class="drawer-header">
+        <h2>Комбинации</h2>
+        <button id="btn-close-hands" class="icon-btn">✕</button>
+      </div>
+      <p class="drawer-sub">От самой сильной к слабой</p>
+      <ol class="hands-list">
+        <li class="hand-item">
+          <div class="hand-meta"><strong>1. Роял-флеш</strong><span>10–A одной масти</span></div>
+          <div class="hand-cards"><span class="hc">A♠</span><span class="hc">K♠</span><span class="hc">Q♠</span><span class="hc">J♠</span><span class="hc">10♠</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>2. Стрит-флеш</strong><span>5 подряд одной масти</span></div>
+          <div class="hand-cards"><span class="hc red">9♥</span><span class="hc red">8♥</span><span class="hc red">7♥</span><span class="hc red">6♥</span><span class="hc red">5♥</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>3. Каре</strong><span>4 одинаковых карты</span></div>
+          <div class="hand-cards"><span class="hc">K♠</span><span class="hc red">K♥</span><span class="hc red">K♦</span><span class="hc">K♣</span><span class="hc dim">4♠</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>4. Фулл-хаус</strong><span>Тройка + пара</span></div>
+          <div class="hand-cards"><span class="hc">Q♠</span><span class="hc red">Q♥</span><span class="hc red">Q♦</span><span class="hc">9♣</span><span class="hc">9♠</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>5. Флеш</strong><span>5 карт одной масти</span></div>
+          <div class="hand-cards"><span class="hc red">A♦</span><span class="hc red">J♦</span><span class="hc red">8♦</span><span class="hc red">5♦</span><span class="hc red">2♦</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>6. Стрит</strong><span>5 подряд разных мастей</span></div>
+          <div class="hand-cards"><span class="hc">10♣</span><span class="hc red">9♦</span><span class="hc red">8♥</span><span class="hc">7♠</span><span class="hc">6♣</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>7. Сет (Тройка)</strong><span>3 одинаковых карты</span></div>
+          <div class="hand-cards"><span class="hc">J♠</span><span class="hc red">J♥</span><span class="hc red">J♦</span><span class="hc dim">8♣</span><span class="hc dim">3♠</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>8. Две пары</strong><span>Две разные пары</span></div>
+          <div class="hand-cards"><span class="hc">A♣</span><span class="hc red">A♦</span><span class="hc red">7♥</span><span class="hc">7♠</span><span class="hc dim">K♣</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>9. Пара</strong><span>2 одинаковых карты</span></div>
+          <div class="hand-cards"><span class="hc">10♠</span><span class="hc red">10♥</span><span class="hc dim red">K♦</span><span class="hc dim">6♣</span><span class="hc dim">2♠</span></div>
+        </li>
+        <li class="hand-item">
+          <div class="hand-meta"><strong>10. Старшая карта</strong><span>Если нет комбинаций</span></div>
+          <div class="hand-cards"><span class="hc">A♠</span><span class="hc dim red">Q♦</span><span class="hc dim">9♣</span><span class="hc dim red">6♥</span><span class="hc dim">3♠</span></div>
+        </li>
+      </ol>
+    </aside>
+  </div>
 
   <!-- МОДАЛКА ВСКРЫТИЯ -->
   <div id="showdown-modal" class="modal hidden">
