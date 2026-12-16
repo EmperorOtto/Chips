@@ -134,7 +134,7 @@ function showToast(msg) {
 
 // === РАЗБИВКА СУММЫ НА ВИЗУАЛЬНЫЕ ФИШКИ И АНИМАЦИИ ===
 function decomposeChips(amount, maxChips = 6) {
-  const denoms = [500, 100, 25, 5];
+  const denoms = [500, 100, 25, 10, 5];
   const res = [];
   let left = amount;
   for (const d of denoms) {
@@ -1219,6 +1219,16 @@ $("btn-send-donate").addEventListener("click", sendDonation);
 $("btn-undo").addEventListener("click", hostUndo);
 $("btn-force-showdown").addEventListener("click", hostForceShowdown);
 $("btn-leave-room").addEventListener("click", leaveRoomLocal);
+
+const handsDrawer = $("hands-drawer");
+const handsBackdrop = $("hands-backdrop");
+const toggleHandsDrawer = (open) => {
+  handsDrawer.classList.toggle("open", open);
+  handsBackdrop.classList.toggle("hidden", !open);
+};
+$("btn-hands").addEventListener("click", () => toggleHandsDrawer(true));
+$("btn-close-hands").addEventListener("click", () => toggleHandsDrawer(false));
+handsBackdrop.addEventListener("click", () => toggleHandsDrawer(false));
 
 initChipDragging();
 
