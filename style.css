@@ -917,3 +917,143 @@ html, body {
   from { transform: scale(0.88); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
+/* === АПДЕЙТ: ЛОТОК, ПИСТОЛЕТ, ФИШКА 10 И ШТОРКА КОМБИНАЦИЙ === */
+.hands-btn {
+  color: var(--brass-bright);
+  font-size: 1.15rem;
+}
+
+.dealer-tray {
+  top: 2px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.85));
+}
+
+.prop-gun {
+  bottom: 14px;
+  left: 16px;
+  width: 126px;
+  height: 80px;
+  opacity: 0.88;
+}
+
+.c-10, .mc-10 {
+  background: #1a3352;
+}
+
+@media (max-width: 520px) {
+  .dealer-tray svg { width: 136px; height: 30px; }
+  .prop-gun { bottom: 10px; left: 8px; width: 92px; height: 58px; }
+  .poker-chip { width: 50px; height: 50px; font-size: 0.82rem; border-width: 4px; }
+  .poker-chip span { width: 30px; height: 30px; }
+}
+
+/* Выплывающая шторка комбинаций */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.hands-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(330px, 88vw);
+  z-index: 130;
+  background: #12100e;
+  border-left: 1px solid #3a2f24;
+  padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.85);
+  transform: translateX(100%);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hands-drawer.open {
+  transform: translateX(0);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+}
+
+.drawer-header h2 {
+  font-family: var(--serif);
+  color: var(--brass-bright);
+  font-size: 1.2rem;
+}
+
+.drawer-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+.hands-list {
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.hand-item {
+  background: #1a1714;
+  border: 1px solid #2b241d;
+  border-radius: 9px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hand-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hand-meta strong {
+  font-size: 0.84rem;
+  color: var(--text-main);
+}
+
+.hand-meta span {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.hand-cards {
+  display: flex;
+  gap: 5px;
+}
+
+.hc {
+  flex: 1;
+  text-align: center;
+  background: #ebe3d3;
+  color: #161412;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 4px 0;
+  border-radius: 4px;
+  border: 1px solid #b5a892;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.hc.red { color: #8c1d24; }
+.hc.dim { opacity: 0.38; }
